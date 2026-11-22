@@ -1,0 +1,7 @@
+.{
+    .name = .ppocr,
+    .version = "2.0.0",
+    .fingerprint = 0xe79f13276dcf37e9,
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", "src" },
+}
