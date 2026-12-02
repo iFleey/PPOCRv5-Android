@@ -1,0 +1,15 @@
+line-length = 120
+target-version = "py313"
+
+[lint]
+select = ["ALL"]
+ignore = [
+  "COM812", # conflicts with the formatter
+  "D", # scripts document themselves in module docstrings
+  "INP001", # standalone PEP 723 scripts, not a package
+  "PLR2004", # tensor ranks and shape constants read better inline
+  "S310", # URLs are pinned https and checked by sha256
+  "S603", # subprocess runs uv with fixed arguments
+  "S607",
+  "T201", # command-line output
+]
