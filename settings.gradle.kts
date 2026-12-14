@@ -38,4 +38,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ppocr"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-include(":ocr")
+include(":ocr", ":app")
