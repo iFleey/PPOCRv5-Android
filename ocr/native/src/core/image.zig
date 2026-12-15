@@ -91,17 +91,22 @@ pub const View = struct {
 pub const Normalization = struct {
     mean: [3]f32,
     std: [3]f32,
+
+    fn factors(self: Normalization) struct { [3]f32, [3]f32 } {
+        var scale: [3]f32 = undefined;
+        var bias: [3]f32 = undefined;
+        for (0..3) |c| {
+            scale[c] = 1 / (255 * self.std[c]);
+            bias[c] = -self.mean[c] / self.std[c];
+        }
+        return .{ scale, bias };
+    }
 };
 
 /// Sample in source coordinates so odd crop origins preserve the chroma phase.
 pub fn sample(view: View, to_view: Matrix, width: usize, height: usize, norm: Normalization, out: []f32) void {
     std.debug.assert(out.len >= width * height * 3);
-    var scale: [3]f32 = undefined;
-    var bias: [3]f32 = undefined;
-    for (0..3) |c| {
-        scale[c] = 1 / (255 * norm.std[c]);
-        bias[c] = -norm.mean[c] / norm.std[c];
-    }
+    const scale, const bias = norm.factors();
     const to_source = view.toSource().compose(to_view);
     const crop = view.crop;
     const left: f32 = @floatFromInt(crop.x);
@@ -115,10 +120,11 @@ pub fn sample(view: View, to_view: Matrix, width: usize, height: usize, norm: No
             const p = to_source.apply(@as(f32, @floatFromInt(tx)) + 0.5, fy);
             var bgr: [3]f32 = .{ 0, 0, 0 };
             if (p.x >= left and p.y >= top and p.x < right and p.y < bottom) {
-                const t = taps(p.x - 0.5, p.y - 0.5, crop);
+                const x = axis(p.x, crop.x, crop.width);
+                const y = axis(p.y, crop.y, crop.height);
                 bgr = switch (view.image) {
-                    .rgba => |i| bilinearRgba(i, t),
-                    .yuv420 => |i| bilinearYuv(i, t),
+                    .rgba => |i| bilinearRgba(i, x, y),
+                    .yuv420 => |i| bilinearYuv(i, x, y),
                 };
             }
             for (0..3) |c| out[o + c] = bgr[c] * scale[c] + bias[c];
@@ -127,60 +133,111 @@ pub fn sample(view: View, to_view: Matrix, width: usize, height: usize, norm: No
     }
 }
 
-const Taps = struct { x0: usize, x1: usize, y0: usize, y1: usize, wx: f32, wy: f32 };
+pub const Axis = struct {
+    lo: u32,
+    hi: u32,
+    weight: f32,
 
-fn taps(x: f32, y: f32, crop: Rect) Taps {
-    const last_x = crop.x + crop.width - 1;
-    const last_y = crop.y + crop.height - 1;
-    const cx = std.math.clamp(x, @as(f32, @floatFromInt(crop.x)), @as(f32, @floatFromInt(last_x)));
-    const cy = std.math.clamp(y, @as(f32, @floatFromInt(crop.y)), @as(f32, @floatFromInt(last_y)));
-    const x0: usize = @intFromFloat(cx);
-    const y0: usize = @intFromFloat(cy);
-    return .{
-        .x0 = x0,
-        .y0 = y0,
-        .x1 = @min(x0 + 1, last_x),
-        .y1 = @min(y0 + 1, last_y),
-        .wx = cx - @as(f32, @floatFromInt(x0)),
-        .wy = cy - @as(f32, @floatFromInt(y0)),
-    };
+    fn chroma(self: Axis) usize {
+        return (self.lo + @as(u32, @intFromBool(self.weight >= 0.5))) / 2;
+    }
+};
+
+fn axis(p: f32, start: u32, length: u32) Axis {
+    const last = start + length - 1;
+    const x = std.math.clamp(p - 0.5, @as(f32, @floatFromInt(start)), @as(f32, @floatFromInt(last)));
+    const lo: u32 = @intFromFloat(x);
+    return .{ .lo = lo, .hi = @min(lo + 1, last), .weight = x - @as(f32, @floatFromInt(lo)) };
 }
 
-fn lerp2(a: f32, b: f32, c: f32, d: f32, t: Taps) f32 {
-    const top = a + (b - a) * t.wx;
-    const bottom = c + (d - c) * t.wx;
-    return top + (bottom - top) * t.wy;
+/// Detector tiles stay axis-aligned after rotation. Returns false for empty or uniform RGBA tiles.
+pub fn sampleTile(view: View, to_view: Matrix, columns: []Axis, rows: []Axis, norm: Normalization, out: []f32) bool {
+    const m = view.toSource().compose(to_view).m;
+    const crop = view.crop;
+    const swapped = view.quarter_turns % 2 != 0;
+    const xs = if (swapped) fillAxis(rows, m[1], m[2], crop.x, crop.width) else fillAxis(columns, m[0], m[2], crop.x, crop.width);
+    const ys = if (swapped) fillAxis(columns, m[3], m[5], crop.y, crop.height) else fillAxis(rows, m[4], m[5], crop.y, crop.height);
+    if (xs.len == 0 or ys.len == 0) return false;
+    if (view.image == .rgba and solid(view.image.rgba, xs, ys)) return false;
+    const scale, const bias = norm.factors();
+    const pixels = std.mem.bytesAsSlice([3]f32, std.mem.sliceAsBytes(out));
+    switch (view.image) {
+        inline else => |src| {
+            const read = if (@TypeOf(src) == Rgba) bilinearRgba else bilinearYuv;
+            const horizontal = if (swapped) ys else xs;
+            const vertical = if (swapped) xs else ys;
+            for (vertical, 0..) |v, y| {
+                const row = pixels[y * columns.len ..][0..columns.len];
+                for (horizontal, row[0..horizontal.len]) |h, *pixel| {
+                    const bgr = if (swapped) read(src, v, h) else read(src, h, v);
+                    for (0..3) |c| pixel[c] = bgr[c] * scale[c] + bias[c];
+                }
+                @memset(row[horizontal.len..], bias);
+            }
+            @memset(pixels[vertical.len * columns.len ..], bias);
+        },
+    }
+    return true;
 }
 
-fn bilinearRgba(i: Rgba, t: Taps) [3]f32 {
-    const r0 = i.pixels + t.y0 * i.stride;
-    const r1 = i.pixels + t.y1 * i.stride;
+fn solid(src: Rgba, xs: []const Axis, ys: []const Axis) bool {
+    const left = @min(xs[0].lo, xs[xs.len - 1].lo);
+    const right = @max(xs[0].hi, xs[xs.len - 1].hi);
+    const top = @min(ys[0].lo, ys[ys.len - 1].lo);
+    const bottom = @max(ys[0].hi, ys[ys.len - 1].hi);
+    const start = src.pixels + top * src.stride + 4 * left;
+    for (0..bottom - top + 1) |y| {
+        const row = (start + y * src.stride)[0 .. 4 * (right - left + 1)];
+        if (!std.mem.eql(u8, row[0..4], start[0..4]) or !std.mem.eql(u8, row[4..], row[0 .. row.len - 4])) return false;
+    }
+    return true;
+}
+
+fn fillAxis(buffer: []Axis, step: f32, offset: f32, start: u32, length: u32) []const Axis {
+    const first: f32 = @floatFromInt(start);
+    const end: f32 = @floatFromInt(start + length);
+    for (buffer, 0..) |*a, i| {
+        const p = step * (@as(f32, @floatFromInt(i)) + 0.5) + offset;
+        if (p < first or p >= end) return buffer[0..i];
+        a.* = axis(p, start, length);
+    }
+    return buffer;
+}
+
+fn lerp2(a: f32, b: f32, c: f32, d: f32, wx: f32, wy: f32) f32 {
+    const top = a + (b - a) * wx;
+    const bottom = c + (d - c) * wx;
+    return top + (bottom - top) * wy;
+}
+
+fn bilinearRgba(i: Rgba, x: Axis, y: Axis) [3]f32 {
+    const r0 = i.pixels + y.lo * i.stride;
+    const r1 = i.pixels + y.hi * i.stride;
     var out: [3]f32 = undefined;
     for (0..3) |c| {
         const s = 2 - c;
         out[c] = lerp2(
-            @floatFromInt(r0[t.x0 * 4 + s]),
-            @floatFromInt(r0[t.x1 * 4 + s]),
-            @floatFromInt(r1[t.x0 * 4 + s]),
-            @floatFromInt(r1[t.x1 * 4 + s]),
-            t,
+            @floatFromInt(r0[x.lo * 4 + s]),
+            @floatFromInt(r0[x.hi * 4 + s]),
+            @floatFromInt(r1[x.lo * 4 + s]),
+            @floatFromInt(r1[x.hi * 4 + s]),
+            x.weight,
+            y.weight,
         );
     }
     return out;
 }
 
-fn bilinearYuv(i: Yuv420, t: Taps) [3]f32 {
+fn bilinearYuv(i: Yuv420, x: Axis, y: Axis) [3]f32 {
     const luma = lerp2(
-        @floatFromInt(i.y[t.y0 * i.y_stride + t.x0]),
-        @floatFromInt(i.y[t.y0 * i.y_stride + t.x1]),
-        @floatFromInt(i.y[t.y1 * i.y_stride + t.x0]),
-        @floatFromInt(i.y[t.y1 * i.y_stride + t.x1]),
-        t,
+        @floatFromInt(i.y[y.lo * i.y_stride + x.lo]),
+        @floatFromInt(i.y[y.lo * i.y_stride + x.hi]),
+        @floatFromInt(i.y[y.hi * i.y_stride + x.lo]),
+        @floatFromInt(i.y[y.hi * i.y_stride + x.hi]),
+        x.weight,
+        y.weight,
     );
-    // Chroma is read at the nearest subsampled position; text edges live in luma.
-    const cx: usize = @intFromFloat(@round(@as(f32, @floatFromInt(t.x0)) + t.wx) / 2);
-    const cy: usize = @intFromFloat(@round(@as(f32, @floatFromInt(t.y0)) + t.wy) / 2);
-    const ci = cy * i.uv_stride + cx * i.uv_pixel_stride;
+    const ci = y.chroma() * i.uv_stride + x.chroma() * i.uv_pixel_stride;
     const u = @as(f32, @floatFromInt(i.u[ci])) - 128;
     const v = @as(f32, @floatFromInt(i.v[ci])) - 128;
     // Full-range BT.601, the camera's JFIF convention.
@@ -215,6 +272,57 @@ test "sample normalizes BGR" {
     try std.testing.expectEqualSlices(f32, &.{ -1, -1, 1 }, &out);
 }
 
+test "tile sampling matches the projective sampler at every rotation, mirror and padded edge" {
+    var bytes: [12 * 9 * 4]u8 = undefined;
+    for (&bytes, 0..) |*b, i| b.* = @truncate(i * 37);
+    const images = [_]Image{
+        .{ .rgba = .{ .pixels = &bytes, .width = 11, .height = 9, .stride = 48 } },
+        .{ .yuv420 = .{
+            .y = &bytes,
+            .u = bytes[108..].ptr,
+            .v = bytes[109..].ptr,
+            .width = 11,
+            .height = 9,
+            .y_stride = 12,
+            .uv_stride = 12,
+            .uv_pixel_stride = 2,
+        } },
+    };
+    var cols: [17]Axis = undefined;
+    var rows: [13]Axis = undefined;
+    var expected: [17 * 13 * 3]f32 = undefined;
+    var actual: [17 * 13 * 3]f32 = undefined;
+    const norm: Normalization = .{ .mean = .{ 0.45, 0.5, 0.48 }, .std = @splat(0.2) };
+    for (images) |img| {
+        for (0..8) |i| {
+            const view: View = .{ .image = img, .crop = .{ .x = 1, .y = 1, .width = 9, .height = 7 }, .quarter_turns = @intCast(i % 4), .mirror = i >= 4 };
+            for ([_]Matrix{ Matrix.identity, Matrix.scaleTranslate(0.63, 0.63, 1.26, 2.52), Matrix.scaleTranslate(1.8, 1.8, 0, 0) }) |m| {
+                sample(view, m, cols.len, rows.len, norm, &expected);
+                try std.testing.expect(sampleTile(view, m, &cols, &rows, norm, &actual));
+                try std.testing.expectEqualSlices(f32, &expected, &actual);
+            }
+        }
+    }
+}
+
+test "only a uniform tile can be skipped, including its last interpolation tap" {
+    var pixels: [8 * 6 * 4]u8 = @splat(255);
+    const img: Image = .{ .rgba = .{ .pixels = &pixels, .stride = 32, .width = 8, .height = 6 } };
+    var view = View.whole(img);
+    var cols: [9]Axis = undefined;
+    var rows: [9]Axis = undefined;
+    var out: [9 * 9 * 3]f32 = undefined;
+    const norm: Normalization = .{ .mean = @splat(0), .std = @splat(1) };
+    for (0..8) |i| {
+        view.quarter_turns = @intCast(i % 4);
+        view.mirror = i >= 4;
+        pixels[pixels.len - 2] = 255;
+        try std.testing.expect(!sampleTile(view, Matrix.identity, &cols, &rows, norm, &out));
+        pixels[pixels.len - 2] = 254;
+        try std.testing.expect(sampleTile(view, Matrix.identity, &cols, &rows, norm, &out));
+    }
+}
+
 test "rotated crops use black padding and interpolate only within the viewport" {
     var y: [80]u8 = @splat(235);
     for (1..7) |row| @memset(y[row * 10 + 1 ..][0..4], 80);
@@ -247,6 +355,8 @@ test "rotated crops use black padding and interpolate only within the viewport" 
 }
 
 test "odd YUV crop keeps the source chroma grid and UV pixel stride" {
+    try std.testing.expectEqual(0, axis(1.99, 1, 3).chroma());
+    try std.testing.expectEqual(1, axis(2.00, 1, 3).chroma());
     const y: [8]u8 = @splat(100);
     const uv = [_]u8{ 128, 128, 148, 128 };
     const view: View = .{

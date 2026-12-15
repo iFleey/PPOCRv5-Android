@@ -64,7 +64,7 @@ pub const Session = struct {
         self.* = .{ .gpa = gpa, .env = try litert.Environment.create(), .detector = undefined, .recognizer = undefined };
         errdefer self.env.deinit();
         self.detector = try .init(gpa, self.env, detector_model, detector_spec, detector_accelerator, cpu);
-        errdefer self.detector.deinit();
+        errdefer self.detector.deinit(gpa);
         self.recognizer = try .init(gpa, self.env, recognizer_model, recognizer_spec, dictionary, cpu);
         errdefer self.recognizer.deinit(gpa);
         try self.detector.compiled.setCancellation(self, isCancelled);
@@ -76,7 +76,7 @@ pub const Session = struct {
         const gpa = self.gpa;
         self.trim();
         self.recognizer.deinit(gpa);
-        self.detector.deinit();
+        self.detector.deinit(gpa);
         self.env.deinit();
         gpa.destroy(self);
     }
@@ -162,8 +162,9 @@ pub const Session = struct {
             try self.checkCancelled();
             const tile_to_view = tiling.tileToView(@intCast(t));
             const input = try d.input.lockForWrite(d.width * d.height * 3);
-            image.sample(view, tile_to_view, d.width, d.height, d.spec.normalization, input);
+            const sampled = image.sampleTile(view, tile_to_view, d.axes[0..d.width], d.axes[d.width..], d.spec.normalization, input);
             d.input.unlock();
+            if (!sampled) continue;
             try d.compiled.run(&.{d.input}, &.{d.output});
             const prob = try d.output.lockForRead(d.width * d.height);
             defer d.output.unlock();
@@ -245,6 +246,7 @@ const Detector = struct {
     compiled: litert.CompiledModel,
     accelerator: litert.Accelerator,
     spec: model_spec.DetectorSpec,
+    axes: []image.Axis,
     input: litert.TensorBuffer,
     output: litert.TensorBuffer,
     width: u32,
@@ -268,7 +270,9 @@ const Detector = struct {
         const input = try litert.TensorBuffer.forInput(env, compiled, 0, in_layout);
         errdefer input.deinit();
         const output = try litert.TensorBuffer.forOutput(env, compiled, 0, out_layout);
+        errdefer output.deinit();
         return .{
+            .axes = try gpa.alloc(image.Axis, @as(usize, width) + height),
             .model = model,
             .compiled = compiled,
             .accelerator = accelerator,
@@ -290,7 +294,8 @@ const Detector = struct {
         return .{ try litert.CompiledModel.create(env, model, .cpu, cpu), .cpu };
     }
 
-    fn deinit(self: *Detector) void {
+    fn deinit(self: *Detector, gpa: std.mem.Allocator) void {
+        gpa.free(self.axes);
         self.output.deinit();
         self.input.deinit();
         self.compiled.deinit();
