@@ -30,10 +30,12 @@ jobs:
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: java zig uv ruff actionlint shellcheck
+          install_args: java zig ruff actionlint shellcheck
           cache_save: ${{ github.event_name == 'push' }}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          dependency-graph: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'generate-and-upload' || 'disabled' }}
 
       - name: Check workflows and model tools
         run: |
@@ -48,20 +50,12 @@ jobs:
           zig build test
           zig build test -Doptimize=ReleaseFast
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.ref_type != 'tag'
-        id: packs
-        with:
-          path: build/packs/*.zip
-          key: packs-${{ hashFiles('tools/models/*.py', 'tools/models/*.lock', 'tools/models/sources.json') }}
-
-      - name: Build bundled packs
-        if: github.ref_type != 'tag' && steps.packs.outputs.cache-hit != 'true'
-        run: uv run tools/models/build.py build/packs
-
       - name: Build and lint the library and app
+        env:
+          # Keep replacing the snapshot submitted by the original workflow.
+          GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR: build_sign_apk-build
         run: |
-          packs=(-Pppocr.packs=build/packs)
+          packs=()
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             packs=(:app:bundleModelPacks --verify-downloads)
           fi
@@ -74,15 +68,16 @@ jobs:
 
       - name: Build the standalone AAR sample
         working-directory: build/aar-sample
+        env:
+          GITHUB_DEPENDENCY_GRAPH_ENABLED: 'false'
         run: ./gradlew assembleRelease
 
       - name: Match the release tag to the APK
         if: github.ref_type == 'tag'
         run: |
           version=$(jq -er .elements[0].versionName app/build/outputs/apk/release/output-metadata.json)
-          tag="${GITHUB_REF_NAME%-rc.*}"
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$ && "$tag" == "v$version" ]] || {
-            echo "::error::Expected v$version or v$version-rc.N"
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || {
+            echo "::error::Expected v$version"
             exit 1
           }
 
@@ -93,6 +88,18 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  dependencies:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          dependency-graph: download-and-submit
+          dependency-graph-continue-on-failure: false
 
   release:
     needs: build
