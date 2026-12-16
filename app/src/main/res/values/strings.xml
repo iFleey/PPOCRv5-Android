@@ -1,125 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">PPOCRv5-Android</string>
+  <string name="app_name" translatable="false">PPOCR</string>
 
-  <!-- Permission -->
-  <string name="permission_camera_title">Camera Permission Required</string>
-  <string name="permission_camera_rationale">This app needs camera access to perform real-time OCR text recognition. Your camera feed is processed entirely on-device and is never uploaded.</string>
-  <string name="permission_camera_denied_title">Permission Denied</string>
-  <string name="permission_camera_denied_message">Camera permission was denied. Please enable it in Settings to use OCR features.</string>
-  <string name="permission_camera_request_message">Camera permission is required for text recognition.</string>
-  <string name="permission_grant">Grant Permission</string>
-  <string name="permission_request">Request Permission</string>
+  <string name="action_back">Back</string>
+  <string name="action_cancel">Cancel</string>
+  <string name="action_delete">Delete</string>
 
-  <!-- Common -->
-  <string name="common_retry">Retry</string>
-  <string name="common_cancel">Cancel</string>
-  <string name="common_open_settings">Open Settings</string>
+  <string name="destination_camera">Camera</string>
+  <string name="destination_gallery">Gallery</string>
+  <string name="destination_settings">Settings</string>
 
-  <!-- Error -->
-  <string name="error_camera_permission_title">Camera Permission Required</string>
-  <string name="error_camera_permission_message">Camera permission was denied. Please enable it in Settings to use OCR features.</string>
-  <string name="error_model_load_title">Model Load Failed</string>
-  <string name="error_model_load_message">Failed to load OCR models. Please check that the model files are present and try again.</string>
-  <string name="error_accelerator_init_title">Accelerator Initialization Failed</string>
-  <string name="error_accelerator_init_message">Failed to initialize the selected accelerator.</string>
-  <string name="error_accelerator_init_fallback">Failed to initialize the selected accelerator. Falling back to %1$s.</string>
+  <string name="engine_no_packs">No language installed</string>
+  <string name="engine_no_packs_hint">Install a recognition language to start.</string>
+  <string name="engine_failed">Couldn’t load the language</string>
 
-  <!-- Benchmark -->
-  <string name="benchmark_fps">%1$s FPS</string>
-  <string name="benchmark_fps_placeholder">-- FPS</string>
-  <string name="benchmark_ms">%1$s ms</string>
-  <string name="benchmark_ms_placeholder">-- ms</string>
-  <string name="benchmark_detection">Detection</string>
-  <string name="benchmark_recognition">Recognition</string>
-  <string name="benchmark_total">Total</string>
-  <string name="benchmark_toggle_details">Toggle details</string>
+  <string name="camera_permission_title">Camera access</string>
+  <string name="camera_permission_rationale">Text recognition runs on this device. You can also import images in Gallery without camera access.</string>
+  <string name="action_retry">Retry</string>
+  <string name="camera_unavailable">Camera unavailable</string>
+  <string name="camera_read_failed">Couldn’t recognize this frame</string>
+  <string name="camera_capture">Take photo</string>
+  <string name="camera_capturing">Taking photo</string>
+  <string name="camera_permission_grant">Allow camera</string>
+  <string name="camera_permission_settings">Open app settings</string>
+  <string name="camera_settings">Camera settings</string>
+  <string name="camera_freeze">Freeze frame</string>
+  <string name="camera_resume">Resume</string>
+  <string name="camera_switch">Switch camera</string>
+  <string name="camera_torch">Flashlight</string>
+  <!-- %1$.1f is the zoom ratio, for example 2.0 -->
+  <string name="camera_zoom">%1$.1f×</string>
+  <string name="camera_capture_failed">The photo could not be saved</string>
+  <string name="camera_detail_fast">Fast</string>
+  <string name="camera_detail_balanced">Balanced</string>
+  <string name="camera_detail_detailed">Detailed</string>
 
-  <!-- Accelerator -->
-  <string name="accelerator_npu">NPU</string>
+  <string name="performance_rate">reads/s</string>
+  <string name="performance_device">Detector %1$s</string>
+  <string name="performance_details">Show stage times</string>
+  <string name="performance_detect">Detect</string>
+  <string name="performance_recognize">Recognize</string>
+  <string name="performance_total">Engine time</string>
+  <string name="performance_lines">Lines</string>
+  <!-- %1$s is a duration in milliseconds, already formatted -->
+  <string name="performance_ms">%1$s ms</string>
+
+  <plurals name="result_lines">
+    <item quantity="one">%1$d line</item>
+    <item quantity="other">%1$d lines</item>
+  </plurals>
+  <string name="result_empty">No text found</string>
+  <string name="result_hidden">All lines below confidence threshold</string>
+  <string name="result_filtered">Showing %1$d of %2$d</string>
+  <string name="result_copy_visible">Copy visible</string>
+  <string name="result_partial">Detection reached its limit. Some text may be missing.</string>
+  <string name="result_copy_all">Copy all</string>
+  <string name="result_share">Share text</string>
+  <!-- %1$d is a percentage from 0 to 100 -->
+  <string name="result_confidence">%1$d%%</string>
+
+  <plurals name="gallery_count">
+    <item quantity="one">%1$d image</item>
+    <item quantity="other">%1$d images</item>
+  </plurals>
+  <plurals name="gallery_selected">
+    <item quantity="one">%1$d selected</item>
+    <item quantity="other">%1$d selected</item>
+  </plurals>
+  <plurals name="gallery_delete_title">
+    <item quantity="one">Delete %1$d image?</item>
+    <item quantity="other">Delete %1$d images?</item>
+  </plurals>
+  <string name="gallery_delete_body">Deleted images cannot be restored.</string>
+  <string name="gallery_empty">No images yet</string>
+  <string name="gallery_empty_hint">Photos you take or import appear here.</string>
+  <string name="gallery_import">Import</string>
+  <string name="gallery_select_all">Select all</string>
+  <string name="gallery_image">Image %1$d of %2$d</string>
+  <string name="gallery_select">Select image</string>
+  <string name="gallery_deselect">Deselect image</string>
+
+  <!-- %1$d is the current image, %2$d the number of images -->
+  <string name="viewer_position">%1$d of %2$d</string>
+  <string name="viewer_reading">Reading</string>
+  <string name="viewer_failed">Could not read this image: %1$s</string>
+  <string name="viewer_show_boxes">Show text boxes</string>
+  <string name="viewer_hide_boxes">Hide text boxes</string>
+  <string name="viewer_delete_title">Delete this image?</string>
+
+  <string name="settings_section_recognition">Recognition</string>
+  <string name="settings_section_camera">Camera</string>
+  <string name="settings_section_overlay">Text boxes</string>
+  <string name="settings_section_appearance">Appearance</string>
+  <string name="settings_language">Language</string>
+  <string name="settings_detector_hardware">Detection hardware</string>
+  <string name="settings_detector_hardware_summary">Switches to the CPU if the GPU can’t run the model.</string>
+  <string name="settings_detector_fallback">GPU detection is unavailable. Using the CPU.</string>
+  <string name="settings_camera_detail">Target resolution</string>
+  <!-- %1$d and %2$d are the frame width and height in pixels -->
+  <string name="settings_camera_detail_summary">Target %1$d × %2$d</string>
+  <string name="settings_small_text">Small text</string>
+  <string name="settings_small_text_summary">Scan the image in tiles to read fine print. This takes longer.</string>
+  <string name="settings_performance">Performance stats</string>
+  <string name="settings_performance_summary">Show OCR reads per second and time per stage.</string>
+  <string name="settings_overlay_text">Show text</string>
+  <string name="settings_overlay_confidence">Show confidence</string>
+  <string name="settings_min_confidence">Minimum confidence</string>
+  <string name="settings_min_confidence_summary">Hidden lines are left out when you copy or share text.</string>
+  <string name="theme_system">System</string>
+  <string name="theme_light">Light</string>
+  <string name="theme_dark">Dark</string>
+  <string name="settings_dynamic_color">Dynamic color</string>
+  <string name="settings_dynamic_color_summary">Colors from your wallpaper.</string>
+
   <string name="accelerator_gpu">GPU</string>
   <string name="accelerator_cpu">CPU</string>
 
-  <!-- Resolution 4:3 -->
-  <string name="resolution_320x240">320×240</string>
-  <string name="resolution_640x480">640×480</string>
-  <string name="resolution_800x600">800×600</string>
-  <string name="resolution_1024x768">1024×768</string>
-  <string name="resolution_1280x960">1280×960</string>
-  <string name="resolution_1600x1200">1600×1200</string>
-  <string name="resolution_2048x1536">2048×1536</string>
+  <string name="languages_title">Languages</string>
+  <string name="languages_on_device">On this device</string>
+  <string name="languages_available">Available to download</string>
+  <string name="languages_import">Import</string>
+  <string name="languages_import_hint">Choose a language pack ZIP file to import.</string>
+  <string name="languages_download">Download</string>
+  <string name="languages_bundled">Built in</string>
+  <string name="languages_right_to_left">Right to left</string>
+  <string name="languages_installed">%1$s installed</string>
+  <string name="languages_install_failed">Could not install: %1$s</string>
+  <string name="languages_delete_title">Delete %1$s?</string>
+  <string name="languages_delete_body">This removes the installed copy from this device.</string>
 
-  <!-- Resolution 16:9 -->
-  <string name="resolution_320x180">320×180</string>
-  <string name="resolution_640x360">640×360</string>
-  <string name="resolution_854x480">854×480</string>
-  <string name="resolution_1280x720">1280×720</string>
-  <string name="resolution_1920x1080">1920×1080</string>
-  <string name="resolution_2560x1440">2560×1440</string>
-  <string name="resolution_3840x2160">3840×2160</string>
-
-  <!-- Resolution 1:1 -->
-  <string name="resolution_240x240">240×240</string>
-  <string name="resolution_480x480">480×480</string>
-  <string name="resolution_640x640">640×640</string>
-  <string name="resolution_720x720">720×720</string>
-  <string name="resolution_1080x1080">1080×1080</string>
-
-  <!-- Aspect Ratio -->
-  <string name="aspect_ratio_4_3">4:3</string>
-  <string name="aspect_ratio_16_9">16:9</string>
-  <string name="aspect_ratio_1_1">1:1</string>
-
-  <!-- Settings -->
-  <string name="settings_resolution">Resolution</string>
-  <string name="settings_accelerator">Accelerator</string>
-  <string name="settings_title">Settings</string>
-  <string name="settings_aspect_ratio">Aspect Ratio</string>
-
-  <!-- Camera Controls -->
-  <string name="camera_settings">Settings</string>
-  <string name="camera_capture">Capture</string>
-  <string name="camera_freeze">Freeze</string>
-  <string name="camera_resume">Resume</string>
-  <string name="camera_switch">Switch Camera</string>
-  <string name="camera_flash">Flash</string>
-  <string name="camera_flash_on">Flash On</string>
-  <string name="camera_flash_off">Flash Off</string>
-
-  <!-- Navigation -->
-  <string name="nav_camera">Camera</string>
-  <string name="nav_gallery">Gallery</string>
-  <string name="nav_about">About</string>
-
-  <!-- Gallery -->
-  <string name="gallery_title">Gallery</string>
-  <string name="gallery_import">Import</string>
-  <string name="gallery_empty">No images yet</string>
-  <string name="gallery_empty_hint">Tap the button below to import images</string>
-  <string name="gallery_delete_title">Delete Image</string>
-  <string name="gallery_delete_message">Are you sure you want to delete this image?</string>
-  <string name="gallery_delete_confirm">Delete</string>
-  <string name="gallery_selected_count">%1$d selected</string>
-  <string name="gallery_select_all">Select all</string>
-  <string name="gallery_deselect_all">Deselect all</string>
-  <string name="gallery_delete_selected_title">Delete Selected</string>
-  <string name="gallery_delete_selected_message">Are you sure you want to delete %1$d images?</string>
-
-  <!-- Image Viewer -->
-  <string name="image_viewer_back">Back</string>
-  <string name="image_viewer_text_detected">Text detected</string>
-  <string name="image_viewer_copy_text">Copy text</string>
-  <string name="image_viewer_copy_all">Copy all text</string>
-  <string name="image_viewer_text_copied">Text copied</string>
-
-  <!-- About -->
   <string name="about_title">About</string>
+  <!-- %1$s is the version name, for example 2.0.0 -->
   <string name="about_version">Version %1$s</string>
+  <string name="about_description">Offline OCR with PaddleOCR PP-OCRv6 models.</string>
   <string name="about_project">Project</string>
-  <string name="about_github">GitHub Repository</string>
+  <string name="about_source">Source code</string>
   <string name="about_author">Author</string>
-  <string name="about_author_website">Website</string>
-  <string name="about_author_github">GitHub</string>
   <string name="about_license">License</string>
-  <string name="about_license_name">Apache License 2.0</string>
-  <string name="about_acknowledgements">Acknowledgements</string>
+  <string name="about_license_name" translatable="false">Apache License 2.0</string>
+  <string name="about_acknowledgements">Open-source components</string>
 </resources>

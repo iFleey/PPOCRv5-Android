@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="action_back">返回</string>
+  <string name="action_cancel">取消</string>
+  <string name="action_delete">删除</string>
+
+  <string name="destination_camera">相机</string>
+  <string name="destination_gallery">图库</string>
+  <string name="destination_settings">设置</string>
+
+  <string name="engine_no_packs">尚未安装语言</string>
+  <string name="engine_no_packs_hint">安装识别语言后即可使用。</string>
+  <string name="engine_failed">无法加载该语言</string>
+
+  <string name="camera_permission_title">相机权限</string>
+  <string name="camera_permission_rationale">文字识别在本机完成。不开启相机权限，也可以在图库里导入图片。</string>
+  <string name="action_retry">重试</string>
+  <string name="camera_unavailable">相机不可用</string>
+  <string name="camera_read_failed">无法识别当前画面</string>
+  <string name="camera_capture">拍照</string>
+  <string name="camera_capturing">正在拍照</string>
+  <string name="camera_permission_grant">允许使用相机</string>
+  <string name="camera_permission_settings">打开应用设置</string>
+  <string name="camera_settings">相机设置</string>
+  <string name="camera_freeze">定格画面</string>
+  <string name="camera_resume">继续</string>
+  <string name="camera_switch">切换摄像头</string>
+  <string name="camera_torch">手电筒</string>
+  <string name="camera_zoom">%1$.1f×</string>
+  <string name="camera_capture_failed">无法保存照片</string>
+  <string name="camera_detail_fast">流畅</string>
+  <string name="camera_detail_balanced">均衡</string>
+  <string name="camera_detail_detailed">精细</string>
+
+  <string name="performance_rate">次识别/秒</string>
+  <string name="performance_device">检测 %1$s</string>
+  <string name="performance_details">显示各阶段耗时</string>
+  <string name="performance_detect">检测</string>
+  <string name="performance_recognize">识别</string>
+  <string name="performance_total">引擎耗时</string>
+  <string name="performance_lines">行数</string>
+  <string name="performance_ms">%1$s 毫秒</string>
+
+  <plurals name="result_lines">
+    <item quantity="other">%1$d 行</item>
+  </plurals>
+  <string name="result_empty">未发现文字</string>
+  <string name="result_hidden">所有行均低于置信度阈值</string>
+  <string name="result_filtered">已显示 %1$d/%2$d 行</string>
+  <string name="result_copy_visible">复制可见行</string>
+  <string name="result_partial">已达到检测上限，部分文字可能遗漏。</string>
+  <string name="result_copy_all">全部复制</string>
+  <string name="result_share">分享文字</string>
+  <string name="result_confidence">%1$d%%</string>
+
+  <plurals name="gallery_count">
+    <item quantity="other">%1$d 张图片</item>
+  </plurals>
+  <plurals name="gallery_selected">
+    <item quantity="other">已选择 %1$d 项</item>
+  </plurals>
+  <plurals name="gallery_delete_title">
+    <item quantity="other">删除 %1$d 张图片？</item>
+  </plurals>
+  <string name="gallery_delete_body">删除后无法恢复。</string>
+  <string name="gallery_empty">还没有图片</string>
+  <string name="gallery_empty_hint">拍摄或导入的图片会显示在这里。</string>
+  <string name="gallery_import">导入</string>
+  <string name="gallery_select_all">全选</string>
+  <string name="gallery_image">第 %1$d 张，共 %2$d 张</string>
+  <string name="gallery_select">选择图片</string>
+  <string name="gallery_deselect">取消选择图片</string>
+
+  <string name="viewer_position">第 %1$d 张，共 %2$d 张</string>
+  <string name="viewer_reading">正在识别</string>
+  <string name="viewer_failed">无法识别这张图片：%1$s</string>
+  <string name="viewer_show_boxes">显示文字框</string>
+  <string name="viewer_hide_boxes">隐藏文字框</string>
+  <string name="viewer_delete_title">删除这张图片？</string>
+
+  <string name="settings_section_recognition">识别</string>
+  <string name="settings_section_camera">相机</string>
+  <string name="settings_section_overlay">文字框</string>
+  <string name="settings_section_appearance">外观</string>
+  <string name="settings_language">语言</string>
+  <string name="settings_detector_hardware">检测硬件</string>
+  <string name="settings_detector_hardware_summary">GPU 无法运行模型时改用 CPU。</string>
+  <string name="settings_detector_fallback">GPU 检测不可用，已改用 CPU。</string>
+  <string name="settings_camera_detail">目标分辨率</string>
+  <string name="settings_camera_detail_summary">目标尺寸 %1$d × %2$d</string>
+  <string name="settings_small_text">小字</string>
+  <string name="settings_small_text_summary">分块检测更容易读到小字，但需要更长时间。</string>
+  <string name="settings_performance">性能数据</string>
+  <string name="settings_performance_summary">在相机画面上显示每秒识别次数和各阶段耗时。</string>
+  <string name="settings_overlay_text">显示文字</string>
+  <string name="settings_overlay_confidence">显示置信度</string>
+  <string name="settings_min_confidence">最低置信度</string>
+  <string name="settings_min_confidence_summary">隐藏低于此值的行，复制和分享时也会跳过这些行。</string>
+  <string name="theme_system">跟随系统</string>
+  <string name="theme_light">浅色</string>
+  <string name="theme_dark">深色</string>
+  <string name="settings_dynamic_color">动态取色</string>
+  <string name="settings_dynamic_color_summary">使用壁纸配色。</string>
+
+  <string name="accelerator_gpu">GPU</string>
+  <string name="accelerator_cpu">CPU</string>
+
+  <string name="languages_title">语言</string>
+  <string name="languages_on_device">本机已有</string>
+  <string name="languages_available">可下载</string>
+  <string name="languages_import">导入</string>
+  <string name="languages_import_hint">导入时请选择 .zip 格式的语言包。</string>
+  <string name="languages_download">下载</string>
+  <string name="languages_bundled">内置</string>
+  <string name="languages_right_to_left">从右到左</string>
+  <string name="languages_installed">已安装 %1$s</string>
+  <string name="languages_install_failed">安装失败：%1$s</string>
+  <string name="languages_delete_title">删除 %1$s？</string>
+  <string name="languages_delete_body">将移除这台设备上安装的语言包。</string>
+
+  <string name="about_title">关于</string>
+  <string name="about_version">版本 %1$s</string>
+  <string name="about_description">基于 PaddleOCR PP-OCRv6 模型的离线文字识别。</string>
+  <string name="about_project">项目</string>
+  <string name="about_source">源代码</string>
+  <string name="about_author">作者</string>
+  <string name="about_license">许可证</string>
+  <string name="about_acknowledgements">开源组件</string>
+</resources>
