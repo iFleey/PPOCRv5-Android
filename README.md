@@ -23,11 +23,11 @@ Install Android SDK Platform 37.2 and NDK 30.0.16248370, then set `ANDROID_HOME`
 See [mise.toml](mise.toml) for the other tools.
 
 ```sh
-mise exec -- uv run tools/models/build.py build/local-packs
-mise exec -- ./gradlew -Pppocr.packs=build/local-packs prepareAarSample
+mise exec -- ./gradlew prepareAarSample
 mise exec -- ./gradlew -p build/aar-sample installDebug
 ```
 
+Gradle downloads the [models](https://github.com/iFleey/PPOCRv5-Android/releases/tag/models-1) on the first build.
 Use `:app:assembleDebug` for the [camera and gallery app](app).
 
 ## Using the AAR

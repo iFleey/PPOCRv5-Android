@@ -20,12 +20,12 @@
 安装 Android SDK Platform 37.2 和 NDK 30.0.16248370，把 `ANDROID_HOME` 指向 SDK 目录。其余工具见 [mise.toml](mise.toml)。
 
 ```sh
-mise exec -- uv run tools/models/build.py build/local-packs
-mise exec -- ./gradlew -Pppocr.packs=build/local-packs prepareAarSample
+mise exec -- ./gradlew prepareAarSample
 mise exec -- ./gradlew -p build/aar-sample installDebug
 ```
 
-[相机和图库](app)用 `:app:assembleDebug` 构建。
+首次构建时，Gradle 会自动下载[模型](https://github.com/iFleey/PPOCRv5-Android/releases/tag/models-1)。
+用 `:app:assembleDebug` 构建[相机和图库应用](app)。
 
 ## 接入 AAR
 
