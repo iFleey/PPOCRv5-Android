@@ -14,7 +14,15 @@
  * limitations under the License.
  */
 
-// Puts every plugin version on the build classpath once; modules apply the ppocr.* conventions.
+buildscript {
+  dependencies {
+    constraints {
+      classpath(libs.bcpkix)
+      classpath(libs.commons.lang3)
+    }
+  }
+}
+
 plugins {
   alias(libs.plugins.android.application) apply false
   alias(libs.plugins.android.library) apply false

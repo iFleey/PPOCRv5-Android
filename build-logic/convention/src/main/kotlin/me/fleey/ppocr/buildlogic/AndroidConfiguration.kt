@@ -31,6 +31,9 @@ internal fun VersionCatalog.version(alias: String): String = findVersion(alias).
 internal const val ABI = "arm64-v8a"
 
 internal fun Project.configureAndroid(android: CommonExtension) {
+  dependencies.constraints.add("androidLintTool", libs.findLibrary("bcpkix").get())
+  dependencies.constraints.add("androidLintTool", libs.findLibrary("commons-lang3").get())
+
   val java = JavaVersion.toVersion(libs.version("jvm"))
   android.compileSdk = libs.version("compileSdk").toInt()
   android.compileSdkMinor = libs.version("compileSdkMinor").toInt()
