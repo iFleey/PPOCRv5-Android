@@ -2,64 +2,54 @@
 
 [English](README.md)
 
-这套 OCR 最早是给 [Futon](https://github.com/iFleey/Futon) 写的，后来我把它单独整理成了这个项目。[OCR 库](ocr)用 LiteRT 运行
-PP-OCRv6，[示例应用](app)用的是 CameraX 和 Compose。
+这个 [OCR 库](ocr)最早是我给 [Futon](https://github.com/iFleey/Futon) 写的。它在手机上离线运行 PP-OCRv6，支持 Android 13 及以上的 `arm64-v8a` 设备。
 
 > [!NOTE]
-> 早期的实现见[《端侧 OCR 的实践：PP-OCRv5 在 Android 上的原生部署》](https://blog.fleey.me/posts/mobile/ppocrv5-android)。
+> 早期实现见[《端侧 OCR 的实践：PP-OCRv5 在 Android 上的原生部署》](https://blog.fleey.me/posts/mobile/ppocrv5-android)。
 >
-> 2024 年，我从公司内部的移动端基础设施团队转到了研究院的编程系统部门。现在主要研究编程语言和编译器，这个仓库可能不会经常更新。
+> 2024 年我从公司的移动端基础设施团队转到编程系统部门做研究，可能没法经常更新这个仓库。
 
 [v1.0.0](https://github.com/iFleey/PPOCRv5-Android/releases/tag/v1.0.0) 截图
 
-| 相机                                     | 图库                                     |
-|------------------------------------------|------------------------------------------|
+| 相机 | 图库 |
+| --- | --- |
 | ![相机实时识别](images/Screenshot_1.jpg) | ![图库文字识别](images/Screenshot_2.jpg) |
 
 ## 构建
 
-支持 Android 13 及以上的 arm64-v8a 设备。安装 Android SDK Platform 37.2 和 NDK
-30.0.16248370，其余工具的版本见 [mise.toml](mise.toml)。
+安装 Android SDK Platform 37.2 和 NDK 30.0.16248370，把 `ANDROID_HOME` 指向 SDK 目录。其余工具见 [mise.toml](mise.toml)。
 
 ```sh
 mise exec -- uv run tools/models/build.py build/local-packs
-mise exec -- ./gradlew -Pppocr.packs=build/local-packs :app:assembleDebug
+mise exec -- ./gradlew -Pppocr.packs=build/local-packs prepareAarSample
+mise exec -- ./gradlew -p build/aar-sample installDebug
 ```
 
-第一条命令生成内置的检测包和识别包，模型没变就不用重跑。
-单独转换其他语言的模型时，在输出目录后加上[模型 ID](tools/models/sources.json)，例如 `ppocr-v5-korean-rec`。
+[相机和图库](app)用 `:app:assembleDebug` 构建。
 
-## 调用
+## 接入 AAR
 
-在协程里传入软件解码的 `ARGB_8888` 位图。连续识别多张图片时，复用同一个引擎。
+把 `build/aar-sample` 里的 `libs/ocr-release.aar` 和 `src/main/assets/packs/` 原样复制到应用模块。
 
 ```kotlin
-val packs = PackStore(context).list()
-val detector = packs.first { it.info.kind == PackKind.Detector }
-val recognizer = packs.first { it.info.kind == PackKind.Recognizer }
+android { androidResources.noCompress += "tflite" }
 
-OcrEngine.create(detector, recognizer).use { engine ->
-  val result = engine.recognize(OcrImage.Bitmap(bitmap))
-  println(result.text)
+dependencies {
+  implementation(files("libs/ocr-release.aar"))
+  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+  implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }
 ```
 
-相机预览用 `OcrMode.Preview`。传入 YUV 帧时，等 `recognize` 结束再关闭 `ImageProxy`。
-参见 [CameraSession.kt](app/src/main/kotlin/me/fleey/ppocr/ui/camera/CameraSession.kt)。
-
-测试和发布步骤见[贡献指南](CONTRIBUTING.md)。
+识别[图片](samples/aar/src/main/kotlin/me/fleey/ppocr/sample/MainActivity.kt)时用软件解码的 `ARGB_8888` 位图。
+处理[相机帧](app/src/main/kotlin/me/fleey/ppocr/ui/camera/CameraSession.kt)时，等 `recognize` 返回再关闭 `ImageProxy`。
 
 ## 许可证
 
-Copyright (C) 2025-2026 Fleey
-
-OCR 库、示例应用和模型转换工具均以 [Apache License 2.0](LICENSE) 发布。
+Copyright (C) 2025-2026 Fleey，采用 [Apache License 2.0](LICENSE)。
 
 ## 致谢
 
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 提供了 PP-OCRv6 模型，以及韩语、泰语和阿拉伯语的
-  PP-OCRv5 识别模型。各模型的来源和版本见 [sources.json](tools/models/sources.json)。
-- [原生 OCR 引擎](ocr/native/src)用 [Zig](https://ziglang.org/) 编写，负责图像采样、文本框提取和 CTC 解码。
-- [LiteRT](https://ai.google.dev/edge/litert) 在 Android 设备上运行检测和识别模型。
-- [构建脚本](tools/models)用 [onnx2tf](https://github.com/PINTO0309/onnx2tf) 转换模型，
-  再用 [ONNX Runtime](https://onnxruntime.ai/) 运行原模型，比对转换前后的输出。
+感谢 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 团队开源[检测和识别模型](tools/models/sources.json)。
+我用 [Zig](https://ziglang.org/) 写了[原生引擎](ocr/native/src)，用 [LiteRT](https://ai.google.dev/edge/litert) 做推理。
+[模型转换和校验](tools/models)用到了 [onnx2tf](https://github.com/PINTO0309/onnx2tf) 和 [ONNX Runtime](https://onnxruntime.ai/)。
