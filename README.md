@@ -50,4 +50,19 @@ See [CameraSession.kt](app/src/main/kotlin/me/fleey/ppocr/ui/camera/CameraSessio
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and release instructions.
 
-Copyright 2025 Fleey. Licensed under the [Apache License 2.0](LICENSE).
+## License
+
+Copyright (C) 2025-2026 Fleey
+
+The OCR library, sample app and model conversion tools are licensed under the
+[Apache License, Version 2.0](LICENSE).
+
+## Acknowledgments
+
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) provides the PP-OCRv6 models and the PP-OCRv5 recognizers
+  for Korean, Thai and Arabic. [sources.json](tools/models/sources.json) lists the exact revisions.
+- The [native OCR engine](ocr/native/src) is written in [Zig](https://ziglang.org/). It samples images, extracts
+  text boxes and decodes CTC output.
+- [LiteRT](https://ai.google.dev/edge/litert) runs the detector and recognizer on Android.
+- The [model tools](tools/models) use [onnx2tf](https://github.com/PINTO0309/onnx2tf) for conversion and
+  [ONNX Runtime](https://onnxruntime.ai/) to compare the converted models with the originals.

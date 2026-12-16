@@ -49,4 +49,17 @@ OcrEngine.create(detector, recognizer).use { engine ->
 
 测试和发布步骤见[贡献指南](CONTRIBUTING.md)。
 
-Copyright 2025 Fleey。项目采用 [Apache License 2.0](LICENSE)。
+## 许可证
+
+Copyright (C) 2025-2026 Fleey
+
+OCR 库、示例应用和模型转换工具均以 [Apache License 2.0](LICENSE) 发布。
+
+## 致谢
+
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 提供了 PP-OCRv6 模型，以及韩语、泰语和阿拉伯语的
+  PP-OCRv5 识别模型。各模型的来源和版本见 [sources.json](tools/models/sources.json)。
+- [原生 OCR 引擎](ocr/native/src)用 [Zig](https://ziglang.org/) 编写，负责图像采样、文本框提取和 CTC 解码。
+- [LiteRT](https://ai.google.dev/edge/litert) 在 Android 设备上运行检测和识别模型。
+- [构建脚本](tools/models)用 [onnx2tf](https://github.com/PINTO0309/onnx2tf) 转换模型，
+  再用 [ONNX Runtime](https://onnxruntime.ai/) 运行原模型，比对转换前后的输出。
