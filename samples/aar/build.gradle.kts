@@ -19,6 +19,7 @@ buildscript {
     constraints {
       classpath(libs.bcpkix)
       classpath(libs.commons.lang3)
+      classpath(libs.guava)
     }
   }
 }
@@ -52,6 +53,7 @@ dependencies {
   constraints {
     add("androidLintTool", libs.bcpkix)
     add("androidLintTool", libs.commons.lang3)
+    add("androidLintTool", libs.guava)
   }
   implementation(files("libs/ocr-release.aar"))
   implementation(libs.kotlinx.coroutines.android)
