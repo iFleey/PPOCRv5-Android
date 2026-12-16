@@ -2,14 +2,16 @@
 
 [English](README.md)
 
-这个 [OCR 库](ocr)最早是我给 [Futon](https://github.com/iFleey/Futon) 写的。它在手机上离线运行 PP-OCRv6，支持 Android 13 及以上的 `arm64-v8a` 设备。
+这个[离线 OCR 库](ocr)最早是我给 [Futon](https://github.com/iFleey/Futon) 写的，支持 Android 13 及以上的 `arm64-v8a` 设备。
+
+应用默认使用 PP-OCRv6。识别韩语、泰语或阿拉伯语时，可以下载对应的 [PP-OCRv5 识别模型](https://github.com/iFleey/PPOCR-Android/releases/tag/models-1)。
 
 > [!NOTE]
 > 早期实现见[《端侧 OCR 的实践：PP-OCRv5 在 Android 上的原生部署》](https://blog.fleey.me/posts/mobile/ppocrv5-android)。
 >
 > 2024 年我从公司的移动端基础设施团队转到编程系统部门做研究，可能没法经常更新这个仓库。
 
-[v1.0.0](https://github.com/iFleey/PPOCRv5-Android/releases/tag/v1.0.0) 截图
+[v1.0.0](https://github.com/iFleey/PPOCR-Android/releases/tag/v1.0.0) 截图
 
 | 相机 | 图库 |
 | --- | --- |
@@ -24,7 +26,7 @@ mise exec -- ./gradlew prepareAarSample
 mise exec -- ./gradlew -p build/aar-sample installDebug
 ```
 
-首次构建时，Gradle 会自动下载[模型](https://github.com/iFleey/PPOCRv5-Android/releases/tag/models-1)。
+首次构建时，Gradle 会下载 PP-OCRv6 的检测和识别模型。
 用 `:app:assembleDebug` 构建[相机和图库应用](app)。
 
 ## 接入 AAR

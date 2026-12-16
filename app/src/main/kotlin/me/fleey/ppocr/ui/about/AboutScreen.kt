@@ -65,7 +65,7 @@ private val components = listOf(
   "Material Symbols" to "https://fonts.google.com/icons",
 )
 
-private const val REPOSITORY = "https://github.com/iFleey/PPOCRv5-Android"
+private const val REPOSITORY = "github.com/iFleey/PPOCR-Android"
 
 @Composable
 fun rememberAppVersion(): String {
@@ -123,8 +123,8 @@ fun AboutScreen(onBack: () -> Unit) {
               LinkRow(
                 it,
                 stringResource(R.string.about_source),
-                { uri.openUri(REPOSITORY) },
-                "github.com/iFleey/PPOCRv5-Android",
+                { uri.openUri("https://$REPOSITORY") },
+                REPOSITORY,
                 AppIcons.Code,
                 AppIcons.OpenInNew,
               )
@@ -143,7 +143,7 @@ fun AboutScreen(onBack: () -> Unit) {
               LinkRow(
                 it,
                 stringResource(R.string.about_license),
-                { uri.openUri("$REPOSITORY/blob/main/LICENSE") },
+                { uri.openUri("https://$REPOSITORY/blob/main/LICENSE") },
                 stringResource(R.string.about_license_name),
                 AppIcons.License,
                 AppIcons.OpenInNew,

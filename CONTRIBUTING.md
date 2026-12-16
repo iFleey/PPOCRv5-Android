@@ -1,6 +1,6 @@
 # Contributing to PPOCR for Android
 
-Please [open an issue](https://github.com/iFleey/PPOCRv5-Android/issues) before sending a pull request to `dev` and
+Please [open an issue](https://github.com/iFleey/PPOCR-Android/issues) before sending a pull request to `dev` and
 follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 For an OCR bug, include the mode, expected text and actual output. Keep spaces and punctuation intact. A small image

@@ -12,7 +12,7 @@
       "bytes": 830857,
       "sha256": "d5c2640c87f466ad7f26671dfc3fd071b81bd31fafa903b0650a4e347d0c0758",
       "urls": [
-        "https://github.com/iFleey/PPOCRv5-Android/releases/download/models-1/ppocr-v6-tiny-det.zip"
+        "https://github.com/iFleey/PPOCR-Android/releases/download/models-1/ppocr-v6-tiny-det.zip"
       ]
     },
     {
@@ -30,7 +30,7 @@
       "bytes": 9079646,
       "sha256": "64daedc3a5df089b6f39c26e63bbe342a159dc015d551eac83ad4d8870ac1a40",
       "urls": [
-        "https://github.com/iFleey/PPOCRv5-Android/releases/download/models-1/ppocr-v6-small-rec.zip"
+        "https://github.com/iFleey/PPOCR-Android/releases/download/models-1/ppocr-v6-small-rec.zip"
       ]
     },
     {
@@ -44,7 +44,7 @@
       "bytes": 4077930,
       "sha256": "f3579e7c9e5ace814a9fee6b5e0fed878aa54d246034d743eed08c466fe71426",
       "urls": [
-        "https://github.com/iFleey/PPOCRv5-Android/releases/download/models-1/ppocr-v5-korean-rec.zip"
+        "https://github.com/iFleey/PPOCR-Android/releases/download/models-1/ppocr-v5-korean-rec.zip"
       ]
     },
     {
@@ -58,7 +58,7 @@
       "bytes": 3644179,
       "sha256": "ce397b3746460765d3e55c88e11e61939950ef113963d739be608c92b61c264f",
       "urls": [
-        "https://github.com/iFleey/PPOCRv5-Android/releases/download/models-1/ppocr-v5-th-rec.zip"
+        "https://github.com/iFleey/PPOCR-Android/releases/download/models-1/ppocr-v5-th-rec.zip"
       ]
     },
     {
@@ -72,7 +72,7 @@
       "bytes": 3533082,
       "sha256": "c561c61eb5ac5bf3ca33d3c71bbbf62f2bbc3f2f2fb9c274677c5b1eb8f97c32",
       "urls": [
-        "https://github.com/iFleey/PPOCRv5-Android/releases/download/models-1/ppocr-v5-arabic-rec.zip"
+        "https://github.com/iFleey/PPOCR-Android/releases/download/models-1/ppocr-v5-arabic-rec.zip"
       ]
     }
   ]
