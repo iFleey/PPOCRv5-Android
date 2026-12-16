@@ -30,3 +30,22 @@ plugins {
   alias(libs.plugins.kotlin.compose) apply false
   alias(libs.plugins.kotlin.serialization) apply false
 }
+
+tasks.register<Sync>("prepareAarSample") {
+  dependsOn(":ocr:assembleRelease", ":app:bundleModelPacks")
+  into(layout.buildDirectory.dir("aar-sample"))
+  from("samples/aar") { include("*.gradle.kts", "src/**") }
+  from("gradlew", "gradlew.bat", "LICENSE")
+  from("gradle") {
+    include("libs.versions.toml", "gradle-daemon-jvm.properties", "wrapper/gradle-wrapper.*")
+    into("gradle")
+  }
+  from("ocr/build/outputs/aar/ocr-release.aar") { into("libs") }
+  from("app/src/main/res") {
+    include("drawable/ic_launcher_*.xml", "mipmap-anydpi/ic_launcher.xml")
+    into("src/main/res")
+  }
+  into("src/main/assets") {
+    from("app/build/generated/modelPacks", "app/src/androidTest/assets/page.png")
+  }
+}

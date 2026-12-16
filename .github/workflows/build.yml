@@ -67,10 +67,14 @@ jobs:
           fi
           ./gradlew "${packs[@]}" \
             :app:lintDebug :ocr:lintDebug :app:assembleDebugAndroidTest \
-            :app:assembleRelease :ocr:assembleRelease
+            :app:assembleRelease prepareAarSample
           mkdir -p build/dist
           cp ocr/build/outputs/aar/ocr-release.aar build/dist/ocr.aar
           cp app/build/outputs/apk/release/app-release-unsigned.apk build/dist/ppocr-unsigned.apk
+
+      - name: Build the standalone AAR sample
+        working-directory: build/aar-sample
+        run: ./gradlew assembleRelease
 
       - name: Match the release tag to the APK
         if: github.ref_type == 'tag'
