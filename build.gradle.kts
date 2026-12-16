@@ -19,6 +19,7 @@ buildscript {
     constraints {
       classpath(libs.bcpkix)
       classpath(libs.commons.lang3)
+      classpath(libs.guava)
     }
   }
 }

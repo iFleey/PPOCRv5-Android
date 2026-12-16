@@ -41,6 +41,9 @@ android {
 }
 
 dependencies {
+  constraints {
+    implementation(libs.guava)
+  }
   implementation(projects.ocr)
 
   implementation(platform(libs.androidx.compose.bom))
