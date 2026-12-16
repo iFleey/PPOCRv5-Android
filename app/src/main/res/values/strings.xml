@@ -132,7 +132,7 @@
   <string name="about_title">About</string>
   <!-- %1$s is the version name, for example 2.0.0 -->
   <string name="about_version">Version %1$s</string>
-  <string name="about_description">Offline OCR with PaddleOCR PP-OCRv6 models.</string>
+  <string name="about_description">Offline OCR with PP-OCRv6 and optional PP-OCRv5 language packs.</string>
   <string name="about_project">Project</string>
   <string name="about_source">Source code</string>
   <string name="about_author">Author</string>

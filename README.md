@@ -2,8 +2,9 @@
 
 [简体中文](README_zh.md)
 
-I wrote this [OCR library](ocr) for [Futon](https://github.com/iFleey/Futon). It runs PP-OCRv6 offline on
-`arm64-v8a` devices with Android 13 or later.
+I wrote this offline [OCR library](ocr) for [Futon](https://github.com/iFleey/Futon). It runs on `arm64-v8a` devices with Android 13 or later.
+
+The app uses PP-OCRv6 by default. You can download [PP-OCRv5 recognizers](https://github.com/iFleey/PPOCR-Android/releases/tag/models-1) for Korean, Thai, and Arabic.
 
 > [!NOTE]
 > I wrote about the first version in [Deploying PP-OCRv5 on Android](https://blog.fleey.me/posts/mobile/ppocrv5-android).
@@ -11,7 +12,7 @@ I wrote this [OCR library](ocr) for [Futon](https://github.com/iFleey/Futon). It
 > In 2024, I moved from the mobile infrastructure team to the programming systems research group at my company.
 > I may only update this repository occasionally.
 
-Screenshots from [v1.0.0](https://github.com/iFleey/PPOCRv5-Android/releases/tag/v1.0.0)
+Screenshots from [v1.0.0](https://github.com/iFleey/PPOCR-Android/releases/tag/v1.0.0)
 
 | Camera | Gallery |
 | --- | --- |
@@ -27,7 +28,7 @@ mise exec -- ./gradlew prepareAarSample
 mise exec -- ./gradlew -p build/aar-sample installDebug
 ```
 
-Gradle downloads the [models](https://github.com/iFleey/PPOCRv5-Android/releases/tag/models-1) on the first build.
+Gradle downloads the two PP-OCRv6 models on the first build.
 Use `:app:assembleDebug` for the [camera and gallery app](app).
 
 ## Using the AAR
