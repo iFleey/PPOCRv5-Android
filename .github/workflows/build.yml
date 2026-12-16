@@ -1,174 +1,147 @@
-name: Build & Sign APK
+name: Android
 
 on:
-  push:
-    branches: [ main, develop ]
-    tags: [ 'v*' ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/workflows/convert-models.yml'
-      - 'app/src/main/assets/models/**'
-      - 'images/**'
-      - 'LICENSE'
-      - '.editorconfig'
-      - '.gitignore'
-      - '.gitattributes'
   pull_request:
-    branches: [ main ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/workflows/convert-models.yml'
-      - 'app/src/main/assets/models/**'
-      - 'images/**'
+    branches: [ dev, main ]
+  push:
+    branches: [ dev, main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
-
-env:
-  JAVA_VERSION: '25'
-  JAVA_DISTRIBUTION: 'temurin'
 
 permissions:
   contents: read
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the NDK
+        run: |
+          ndk=$(awk -F'"' '/^ndk *=/ { print $2 }' gradle/libs.versions.toml)
+          sdkmanager "ndk;$ndk"
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: java zig uv ruff actionlint shellcheck
+          cache_save: ${{ github.event_name == 'push' }}
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Check workflows and model tools
+        run: |
+          actionlint
+          ruff check tools/models
+          ruff format --check tools/models
+
+      - name: Test the native core
+        working-directory: ocr/native
+        run: |
+          zig fmt --check build.zig build.zig.zon src
+          zig build test
+          zig build test -Doptimize=ReleaseFast
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        id: packs
+        with:
+          path: build/packs/*.zip
+          key: packs-${{ hashFiles('tools/models/*.py', 'tools/models/*.lock', 'tools/models/sources.json') }}
+
+      - name: Build bundled packs
+        if: github.ref_type != 'tag' && steps.packs.outputs.cache-hit != 'true'
+        run: uv run tools/models/build.py build/packs
+
+      - name: Build and lint the library and app
+        run: |
+          packs=(-Pppocr.packs=build/packs)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            packs=(:app:bundleModelPacks --verify-downloads)
+          fi
+          ./gradlew "${packs[@]}" \
+            :app:lintDebug :ocr:lintDebug :app:assembleDebugAndroidTest \
+            :app:assembleRelease :ocr:assembleRelease
+          mkdir -p build/dist
+          cp ocr/build/outputs/aar/ocr-release.aar build/dist/ocr.aar
+          cp app/build/outputs/apk/release/app-release-unsigned.apk build/dist/ppocr-unsigned.apk
+
+      - name: Match the release tag to the APK
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(jq -er .elements[0].versionName app/build/outputs/apk/release/output-metadata.json)
+          tag="${GITHUB_REF_NAME%-rc.*}"
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$ && "$tag" == "v$version" ]] || {
+            echo "::error::Expected v$version or v$version-rc.N"
+            exit 1
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: build/dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    env:
+      BUILD_TOOLS: 37.0.0
     permissions:
       contents: write
-      id-token: write
-    outputs:
-      apk-path: ${{ steps.find-apk.outputs.path }}
-      apk-name: ${{ steps.find-apk.outputs.name }}
-
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@0634a2670c59f64b4a01f0f96f84700a4088b9f0 # v2.12.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          egress-policy: audit
+          name: android
 
-      - name: Checkout
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-        with:
-          submodules: recursive
-          persist-credentials: true
-          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install Android Build Tools
+        run: sdkmanager "build-tools;$BUILD_TOOLS"
 
-      - name: Setup Java
-        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: ${{ env.JAVA_DISTRIBUTION }}
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-          dependency-graph: generate-and-submit
-
-      - name: Validate Gradle Wrapper
-        uses: gradle/actions/wrapper-validation@ac638b010cf58a27ee6c972d7336334ccaf61c96 # v4.4.1
-
-      - name: Build Unsigned Release APK
-        run: ./gradlew assembleRelease --no-daemon --parallel
-
-      - name: Decode Keystore
+      - name: Sign and verify the APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          KEYSTORE_PATH="${{ runner.temp }}/release.keystore"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
-          chmod 600 "$KEYSTORE_PATH"
-          echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> $GITHUB_ENV
-
-      - name: Sign APK with v2+v3
-        env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          BUILD_TOOLS=$(ls -1 $ANDROID_HOME/build-tools | sort -V | tail -1)
-          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
-          ZIPALIGN="$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign"
+          umask 077
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          apk="ppocr-$GITHUB_REF_NAME.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --v4-signing-enabled false --out "$apk" ppocr-unsigned.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
 
-          APK_UNSIGNED=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-          APK_ALIGNED="${{ runner.temp }}/app-aligned.apk"
-          APK_SIGNED="app/build/outputs/apk/release/app-release.apk"
-
-          # Zipalign
-          $ZIPALIGN -v -p 4 "$APK_UNSIGNED" "$APK_ALIGNED"
-
-          # Sign with v2+v3
-          $APKSIGNER sign \
-            --ks "$KEYSTORE_PATH" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass pass:"$KEYSTORE_PASSWORD" \
-            --key-pass pass:"$KEY_PASSWORD" \
-            --v1-signing-enabled false \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --v4-signing-enabled false \
-            --out "$APK_SIGNED" \
-            "$APK_ALIGNED"
-
-          rm -f "$APK_ALIGNED"
-
-      - name: Verify APK Signature
+      - name: Publish the library and sample app
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          BUILD_TOOLS=$(ls -1 $ANDROID_HOME/build-tools | sort -V | tail -1)
-          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
-
-          echo "=== Signature Verification ==="
-          $APKSIGNER verify --verbose --print-certs \
-            app/build/outputs/apk/release/app-release.apk
-
-          echo ""
-          echo "=== Verify v2/v3 Schemes ==="
-          $APKSIGNER verify -v app/build/outputs/apk/release/app-release.apk 2>&1 | \
-            grep -E "(Verified using|v[123] scheme)" || true
-
-      - name: Find APK
-        id: find-apk
-        run: |
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
-          APK_NAME="ppocrv5-$(git describe --tags --always 2>/dev/null || echo ${{ github.sha }}).apk"
-          echo "path=$APK_PATH" >> $GITHUB_OUTPUT
-          echo "name=$APK_NAME" >> $GITHUB_OUTPUT
-
-      - name: Cleanup Secrets
-        if: always()
-        run: |
-          shred -u "$KEYSTORE_PATH" 2>/dev/null || rm -f "$KEYSTORE_PATH"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: ${{ steps.find-apk.outputs.name }}
-          path: ${{ steps.find-apk.outputs.path }}
-          retention-days: 14
-          compression-level: 0
-
-  release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@0634a2670c59f64b4a01f0f96f84700a4088b9f0 # v2.12.0
-        with:
-          egress-policy: audit
-
-      - name: Download APK
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: ${{ needs.build.outputs.apk-name }}
-
-      - name: Create Release
-        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b # v2.5.0
-        with:
-          files: "*.apk"
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+          mv ocr.aar "ppocr-$GITHUB_REF_NAME.aar"
+          files=("ppocr-$GITHUB_REF_NAME.aar" "ppocr-$GITHUB_REF_NAME.apk")
+          sha256sum "${files[@]}" > SHA256SUMS
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes "${flags[@]}" "${files[@]}" SHA256SUMS
