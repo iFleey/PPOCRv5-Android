@@ -71,33 +71,35 @@ pub fn findBoxes(
 
     try ws.component.resize(gpa, runs.len);
     @memset(ws.component.items, std.math.maxInt(u32));
-    try ws.offsets.resize(gpa, 0);
+    ws.offsets.clearRetainingCapacity();
+    try ws.offsets.append(gpa, 0);
     var count: u32 = 0;
     for (runs, 0..) |_, i| {
         const r = find(roots, @intCast(i));
         if (ws.component.items[r] == std.math.maxInt(u32)) {
             ws.component.items[r] = count;
             count += 1;
-            try ws.offsets.append(gpa, 0);
+            if (count <= params.max_candidates) try ws.offsets.append(gpa, 0);
         }
-        ws.offsets.items[ws.component.items[r]] += 1;
+        const c = ws.component.items[r];
+        if (c < params.max_candidates) ws.offsets.items[c + 1] += 1;
     }
     const truncated = count > params.max_candidates;
     const kept = @min(count, params.max_candidates);
 
     // The run endpoints suffice for the convex hull.
     var total: u32 = 0;
-    for (ws.offsets.items) |*o| {
+    // Each write cursor finishes at the start of the next component.
+    const cursor = ws.offsets.items[1..];
+    for (cursor) |*o| {
         const n = o.*;
         o.* = total;
         total += 2 * n;
     }
-    try ws.offsets.append(gpa, total);
     try ws.points.resize(gpa, total);
-    var cursor = try gpa.dupe(u32, ws.offsets.items[0..count]);
-    defer gpa.free(cursor);
     for (runs, 0..) |run, i| {
         const c = ws.component.items[find(roots, @intCast(i))];
+        if (c >= kept) continue;
         const y: f32 = @floatFromInt(run.y);
         ws.points.items[cursor[c]] = .{ .x = @floatFromInt(run.x0), .y = y };
         ws.points.items[cursor[c] + 1] = .{ .x = @floatFromInt(run.x1), .y = y };
@@ -352,4 +354,24 @@ test "findBoxes drops thin and faint regions" {
     defer boxes.deinit(gpa);
     _ = try findBoxes(gpa, &ws, &prob, w, w, .{ .thresh = 0.3, .box_thresh = 0.6, .unclip_ratio = 1.5, .max_candidates = 10 }, &boxes);
     try std.testing.expectEqual(@as(usize, 0), boxes.items.len);
+}
+
+test "component limit keeps the first boxes and does not materialize discarded points" {
+    const gpa = std.testing.allocator;
+    var ws: Workspace = .{};
+    defer ws.deinit(gpa);
+    var boxes: std.ArrayList(Box) = .empty;
+    defer boxes.deinit(gpa);
+    var prob: [48 * 16]f32 = @splat(0);
+    for (2..12) |y| {
+        for (0..3) |c| @memset(prob[y * 48 + c * 16 + 2 ..][0..10], 0.9);
+    }
+    for ([_]u32{ 0, 2, 3 }) |limit| {
+        boxes.clearRetainingCapacity();
+        const partial = try findBoxes(gpa, &ws, &prob, 48, 16, .{ .thresh = 0.3, .box_thresh = 0.6, .unclip_ratio = 1.5, .max_candidates = limit }, &boxes);
+        try std.testing.expectEqual(limit < 3, partial);
+        try std.testing.expectEqual(limit, boxes.items.len);
+        try std.testing.expectEqual(limit * 20, ws.points.items.len);
+        for (boxes.items, 0..) |box, i| try std.testing.expectApproxEqAbs(@as(f32, @floatFromInt(16 * i)) - 1.375, box.quad[0].x, 0.01);
+    }
 }
