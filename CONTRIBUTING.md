@@ -1,123 +1,90 @@
-# Contributing to PPOCRv5-Android
+# Contributing to PPOCR for Android
 
-Thank you for your interest in contributing to this project.
+Please [open an issue](https://github.com/iFleey/PPOCRv5-Android/issues) before sending a pull request to `dev` and
+follow the [code of conduct](CODE_OF_CONDUCT.md).
 
-By contributing to this project, you agree to abide by the terms specified in the [Code of Conduct](CODE_OF_CONDUCT.md).
+For an OCR bug, include the mode, expected text and actual output. Keep spaces and punctuation intact. A small image
+that reproduces the error helps, especially for rotated text or lines that cross tile boundaries. Remove private details
+before posting it.
 
-## Requirements
+For camera problems, include the phone model, Android version, lens, target resolution and whether **Small text** was
+on. Note what happened after switching tabs or resuming the app.
 
-Before proposing a change, please open an issue and discuss it with the maintainers.
+## Checks
 
-## How to Contribute
+[Build the bundled packs](README.md#build) once, then run the checks from the project root. The Zig tests also run
+without the Android SDK or models.
 
-1. Fork the repository
-2. Clone the forked repo to your local machine
-3. Open the project in your IDE
-4. Make your changes
-5. Format your code (see below)
-6. Create a pull request with a meaningful title and description
-
-## Report Issues
-
-Report issues and request features in the [Issues](https://github.com/iFleey/PPOCRv5-Android/issues) section.
-
-## Source Code Format
-
-This project uses `.editorconfig` for consistent code formatting. JetBrains IDEs (Android Studio, IntelliJ IDEA) will automatically follow these rules.
-
-### Formatting Rules
-
-| File Type         | Indent | Max Line Length |
-|-------------------|--------|-----------------|
-| Kotlin (*.kt/kts) | 2      | 120             |
-| C/C++ (*.cpp/h)   | 4      | 120             |
-| XML/JSON/YAML     | 2      | 120             |
-| CMake             | 4      | 120             |
-
-### Creating the Reformat Scope
-
-The `.idea` directory is excluded by `.gitignore`, so you need to create the `Reformat` scope manually:
-
-1. Open `Settings` -> `Appearance & Behavior` -> `Scopes`
-2. Click `+` to add a new `Shared` scope
-3. Name it `Reformat`
-4. Set the pattern to:
-
-```
-(file[PPOCRv5-Android*]:*//*)&&!file[PPOCRv5-Android.app.main]:cpp/litert_cc_sdk//*
+```sh
+mise exec -- actionlint
+mise exec -- ruff check tools/models
+mise exec -- ruff format --check tools/models
+(
+  cd ocr/native
+  mise exec -- zig fmt --check build.zig build.zig.zon src
+  mise exec -- zig build test
+  mise exec -- zig build test -Doptimize=ReleaseFast
+)
+mise exec -- ./gradlew -Pppocr.packs=build/local-packs \
+  :app:assembleDebug :app:assembleDebugAndroidTest \
+  :app:assembleRelease :ocr:assembleRelease :app:lintDebug :ocr:lintDebug
 ```
 
-This pattern includes all project files but excludes the `litert_cc_sdk` directory (third-party code).
+Run the image tests on an arm64 device with Android 13 or later and the default model packs.
 
-### Before Committing
-
-Run the code formatter in JetBrains IDE:
-
-1. Right-click on the `Project` root directory
-2. Select `Reformat Code`
-3. In the dialog, enable:
-   - Optimize imports
-   - Rearrange entries
-4. Click `Filters` -> `Scope` -> select `Reformat` (the scope you created above)
-5. Click `OK`
-6. Run the formatter
-
-This ensures all code follows the project's formatting conventions before submission.
-
-## Contribution and Copyright
-
-### License Agreement
-
-By submitting code to this project (including Pull Requests), you agree that your contributions will be licensed under the Apache License 2.0.
-
-### Attribution Guidelines
-
-To maintain a clean codebase and respect intellectual property, please follow these guidelines for copyright headers:
-
-#### Copyright Year Policy
-
-Do not mass-update copyright headers just because the calendar year changed.
-
-- Keep the original year for files that were created in that year and only received minor maintenance later.
-- Use a year range such as `2025-2026` when a file created in an earlier year receives substantive maintenance in a later year.
-- Use the current year for newly created files.
-- Avoid repository-wide copyright-only churn. Update headers only for files that are already being changed for substantive reasons.
-
-#### Modifying Existing Files
-
-If the file header lists three or fewer authors (including yourself):
-
-Add your name to the Copyright line.
-
-```
-// Copyright (C) 2025 Fleey, [Existing Author], [Your Name]
+```sh
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w \
+  me.fleey.ppocr.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-If adding your name would exceed three authors:
+For performance changes, compare the same images, packs and build type on one phone. Report the detector backend,
+warm-up and sample counts, and any text or box changes. Engine timings exclude Kotlin parsing and drawing.
 
-Do not list a long name list. Generalize the author list instead.
+## Model packs
 
-```
-// Copyright (C) 2025 Fleey, [Author A], [Author B], and contributors
-```
+[tools/models/sources.json](tools/models/sources.json) pins the upstream files. Under `distribution`, `bundled` selects
+the packs in the APK and `downloadable` lists the other languages.
 
-#### Creating New Files
+Run [Model packs](.github/workflows/models.yml) with a fresh tag such as `models-1`. Leave **publish** off to inspect
+the ZIPs and catalog first. The workflow compares tensors with ONNX Runtime. Check the decoded text on images in each
+language as well.
 
-For completely original code:
+To publish, run the workflow on the default branch with **publish** enabled. Commit the
+published [catalog.json](models/catalog.json) before tagging the app. Keep old releases available to installed apps.
 
-Add your name with the project's standard license header.
+## Library and app releases
 
-```
-// Copyright (C) 2026 [Your Name]
-```
+The [Android workflow](.github/workflows/build.yml) builds the AAR and sample APK on pushes and pull requests to `dev`
+and `main`. Merge `dev` into `main` before tagging a release.
 
-For files containing third-party or copyrighted content:
+For a new signing identity, use an RSA-4096 key in a PKCS12 keystore and keep an offline backup. Set `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` in the `release`
+environment. [apksigner](https://developer.android.com/tools/apksigner) selects the signature scheme from the APK's
+minimum SDK.
 
-- Do not remove or modify the original copyright notice and license header
-- Keep the original author information intact
-- Do not add your name to avoid legal and copyright disputes
-- You may add "Modified by [Your Name]" below the original notice to indicate your modifications, but never overwrite the original author's copyright
+Push a tag matching [versionName](app/build.gradle.kts), such as `v2.0.0-rc.1` for a prerelease or `v2.0.0` for a stable
+release. Gradle fetches every published pack before the signing job runs. The release includes the AAR, signed APK and
+SHA-256 checksums.
 
-#### Documentation and Other Changes
+The AAR contains the native libraries. Consumers supply the model packs and the coroutine and serialization dependencies
+listed in [ocr/build.gradle.kts](ocr/build.gradle.kts).
 
-For documentation, configuration files, or simple typo fixes, do not add attribution in the file. Your contributions will be recorded in the Git commit history.
+## Formatting and attribution
+
+Follow [.editorconfig](.editorconfig) for Kotlin and XML. Use `zig fmt` for Zig and
+the [Ruff configuration](tools/models/ruff.toml) for the Python scripts. Keep unrelated formatting changes out of your
+pull request.
+
+Contributions are licensed under the [Apache License 2.0](LICENSE).
+
+- Keep the original copyright year for minor edits. Use a range for substantial changes in a later year. Avoid
+  repository-wide year updates.
+- For original source files, use the [license header](app/LICENSE_HEADER_APACHE2.txt) with the current year and your
+  name.
+- When updating a project header, list up to three authors. For longer lists, keep the first two names and add "and
+  contributors".
+- Preserve third-party copyright and license notices. Do not add yourself to the original copyright line. A separate
+  modification note is fine.
+- Git records authorship for documentation, configuration and typo fixes. These edits need no new header.
